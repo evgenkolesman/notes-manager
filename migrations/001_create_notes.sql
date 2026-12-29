@@ -1,5 +1,5 @@
 CREATE TABLE notes(
-    id TEXT unique primary key,
+    id uuid primary key,
     title TEXT,
     content TEXT,
     format TEXT

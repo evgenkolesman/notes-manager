@@ -1,12 +1,13 @@
 services:
   db:
     image: postgres:14.9
+    # compose reads .env by itself; after ":-" is the value to use without that file
     environment:
-      POSTGRES_USER: notes
-      POSTGRES_PASSWORD: notes
-      POSTGRES_DB: notes
+      POSTGRES_USER: ${POSTGRES_USER:-notes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-notes}
+      POSTGRES_DB: ${POSTGRES_DB:-notes}
     ports:
-      - "5441:5432"
+      - "${POSTGRES_PORT:-5441}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       # runs only when the database is empty

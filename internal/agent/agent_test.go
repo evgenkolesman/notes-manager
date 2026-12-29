@@ -149,7 +149,7 @@ func TestMistakesOfTheModelGoBackToIt(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Contains(t, ask(t, service, c.tool, c.arguments).toolResult(t), "ошибка: ")
+			assert.Contains(t, ask(t, service, c.tool, c.arguments).toolResult(t), "error: ")
 		})
 	}
 }

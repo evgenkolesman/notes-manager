@@ -34,15 +34,15 @@ type parameter struct {
 	description string
 }
 
-var idParameter = parameter{"id", "ID заметки из list_notes"}
+var idParameter = parameter{"id", "note ID from list_notes"}
 
 // tools is what the model may call. A new tool is a line here and a case in useTool.
 var tools = []Tool{
-	describe("list_notes", "Показать все заметки: ID и заголовки, без текста"),
-	describe("find_note", "Показать одну заметку вместе с текстом", idParameter),
-	describe("create_note", "Создать текстовую заметку",
-		parameter{"title", "заголовок"}, parameter{"text", "текст заметки"}),
-	describe("delete_note", "Удалить заметку, только если пользователь сам об этом просит", idParameter),
+	describe("list_notes", "List all notes: IDs and titles, without the text"),
+	describe("find_note", "Show one note with its text", idParameter),
+	describe("create_note", "Create a text note",
+		parameter{"title", "title"}, parameter{"text", "text of the note"}),
+	describe("delete_note", "Delete a note, only when the user asks for it", idParameter),
 }
 
 func describe(name, description string, parameters ...parameter) Tool {
@@ -69,7 +69,7 @@ func (a *Agent) runTool(ctx context.Context, call ToolCall) (string, error) {
 	result, err := a.useTool(ctx, call.Function)
 	switch {
 	case errors.Is(err, errBadCall), errors.Is(err, note.ErrNotFound), errors.Is(err, note.ErrEmptyTitle):
-		return "ошибка: " + err.Error(), nil
+		return "error: " + err.Error(), nil
 	case err != nil:
 		return "", fmt.Errorf("tool %s: %w", call.Function.Name, err)
 	}
@@ -107,7 +107,7 @@ func (a *Agent) useTool(ctx context.Context, call FunctionCall) (any, error) {
 		if call.Name == "find_note" {
 			return a.notes.Find(ctx, id)
 		}
-		return "удалено", a.notes.Delete(ctx, id)
+		return "deleted", a.notes.Delete(ctx, id)
 	default:
 		return nil, fmt.Errorf("%w: no tool %q", errBadCall, call.Name)
 	}

@@ -1,6 +1,7 @@
 ### GoLand HTTP Client: run a request with the green triangle on the left.
 # 8091: the application in docker compose. Started from GoLand it listens on 8090: change the port here then.
-@base = http://172.25.152.242:8091
+#@base = http://172.25.152.242:8091
+@base = http://localhost:8090
 
 ### Is the server alive
 GET {{base}}/ping

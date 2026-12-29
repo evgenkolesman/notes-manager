@@ -42,6 +42,25 @@ jobs:
         if: always()
         run: docker compose logs --no-color db dynamodb app
 
+  # ready executables to download from the run: the target machine needs no Go
+  binaries:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        goos: [linux, windows]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build for ${{ matrix.goos }}
+        run: CGO_ENABLED=0 GOOS=${{ matrix.goos }} go build -trimpath -o dist/ .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes-manager-${{ matrix.goos }}
+          path: dist/
+
   image:
     needs: [test, compose]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

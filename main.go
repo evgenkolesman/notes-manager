@@ -71,8 +71,5 @@ func openDynamoDB(ctx context.Context, cfg config.Config) (*dynamo.Dynamo, error
 		o.BaseEndpoint = aws.String(cfg.DynamoDBEndpoint)
 	})
 	repository := dynamo.NewDynamo(client, cfg.DynamoDBTable)
-	if err := repository.EnsureTable(ctx); err != nil {
-		return nil, err
-	}
-	return repository, repository.AddSamples(ctx) // PostgreSQL gets the same ones from a migration
+	return repository, repository.Migrate(ctx)
 }

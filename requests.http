@@ -41,7 +41,8 @@ Content-Type: application/json
 POST {{base}}/agent
 Content-Type: application/json
 
-{"text": "какие у меня заметки?"}
+//{"text": "какие у меня заметки?"}
+{"text": "Какая самая многословная"}
 
 ### Agent: give a task
 POST {{base}}/agent

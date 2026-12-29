@@ -35,23 +35,25 @@ func NewDynamo(client *dynamodb.Client, table string) *Dynamo {
 	return &Dynamo{client: client, table: table}
 }
 
-// EnsureTable creates the table if it is not there yet: DynamoDB has no migrations.
+// EnsureTable creates the table of the notes if it is not there yet.
 func (d *Dynamo) EnsureTable(ctx context.Context) error {
+	return d.ensureTable(ctx, d.table, "id", types.ScalarAttributeTypeS)
+}
+
+func (d *Dynamo) ensureTable(ctx context.Context, table, key string, keyType types.ScalarAttributeType) error {
 	_, err := d.client.CreateTable(ctx, &dynamodb.CreateTableInput{
-		TableName: aws.String(d.table),
+		TableName: aws.String(table),
 		// only the key is declared; the other attributes come with the items
-		AttributeDefinitions: []types.AttributeDefinition{
-			{AttributeName: aws.String("id"), AttributeType: types.ScalarAttributeTypeS},
-		},
-		KeySchema:   []types.KeySchemaElement{{AttributeName: aws.String("id"), KeyType: types.KeyTypeHash}},
-		BillingMode: types.BillingModePayPerRequest,
+		AttributeDefinitions: []types.AttributeDefinition{{AttributeName: aws.String(key), AttributeType: keyType}},
+		KeySchema:            []types.KeySchemaElement{{AttributeName: aws.String(key), KeyType: types.KeyTypeHash}},
+		BillingMode:          types.BillingModePayPerRequest,
 	})
 	if _, exists := errors.AsType[*types.ResourceInUseException](err); err != nil && !exists {
-		return fmt.Errorf("create table %s: %w", d.table, err)
+		return fmt.Errorf("create table %s: %w", table, err)
 	}
 	// AWS creates a table in the background; the local one is ready at once
 	waiter := dynamodb.NewTableExistsWaiter(d.client)
-	return waiter.Wait(ctx, &dynamodb.DescribeTableInput{TableName: aws.String(d.table)}, time.Minute)
+	return waiter.Wait(ctx, &dynamodb.DescribeTableInput{TableName: aws.String(table)}, time.Minute)
 }
 
 func (d *Dynamo) Save(ctx context.Context, n *note.Note) (*note.Note, error) {

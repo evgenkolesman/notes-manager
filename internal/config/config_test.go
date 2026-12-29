@@ -12,7 +12,7 @@ import (
 func emptyProject(t *testing.T) {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	for _, name := range []string{"DATABASE_URL", "HTTP_PORT", "POSTGRES_PORT"} {
+	for _, name := range []string{"DATABASE_URL", "HTTP_HOST", "HTTP_PORT", "LLM_BASE_URL", "LLM_MODEL", "POSTGRES_PORT"} {
 		t.Setenv(name, "") // remembers the old value and brings it back after the test
 		require.NoError(t, os.Unsetenv(name))
 	}
@@ -32,7 +32,8 @@ func TestLoadReadsDotEnv(t *testing.T) {
 	config, err := Load()
 
 	require.NoError(t, err)
-	assert.Equal(t, Config{DatabaseURL: "postgres://u@localhost:5999/db", HTTPPort: "9000"}, config)
+	assert.Equal(t, "postgres://u@localhost:5999/db", config.DatabaseURL)
+	assert.Equal(t, "9000", config.HTTPPort)
 }
 
 func TestEnvironmentWinsOverDotEnv(t *testing.T) {
@@ -53,7 +54,10 @@ func TestDotEnvIsNotRequired(t *testing.T) {
 	config, err := Load()
 
 	require.NoError(t, err)
+	assert.Equal(t, "localhost", config.HTTPHost)
 	assert.Equal(t, "8090", config.HTTPPort)
+	assert.Equal(t, "http://localhost:11434/v1", config.LLMBaseURL)
+	assert.Equal(t, "qwen3:4b", config.LLMModel)
 }
 
 func TestDatabaseURLIsRequired(t *testing.T) {

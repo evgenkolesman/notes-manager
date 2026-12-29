@@ -1,0 +1,8 @@
+# never into the image: secrets, local environment, things the application does not need
+.env
+.env.*
+.git
+.github
+.idea
+migrations
+docker-compose.yaml

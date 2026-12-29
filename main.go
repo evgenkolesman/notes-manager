@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"notes-manager/internal/agent"
 	"notes-manager/internal/api"
 	"notes-manager/internal/config"
 	"notes-manager/internal/note"
@@ -14,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// main only puts the parts together: config → pool → storage → service → handler → server.
+// main only puts the parts together: config → pool → storage → service → agent → handler → server.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -28,7 +29,9 @@ func main() {
 		log.Fatal("database is not reachable: ", err)
 	}
 
-	handler := api.NewHandler(note.NewService(storage.NewPostgres(pool)))
+	service := note.NewService(storage.NewPostgres(pool))
+	assistant := agent.New(agent.NewOpenAI(cfg.LLMBaseURL, cfg.LLMModel), service)
+	handler := api.NewHandler(service, assistant)
 
 	address := net.JoinHostPort(cfg.HTTPHost, cfg.HTTPPort)
 	log.Printf("listen to http://%s", address)

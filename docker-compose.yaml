@@ -1,4 +1,5 @@
 services:
+  # only the database: docker compose up -d db
   db:
     image: postgres:14.9
     # compose reads .env by itself; after ":-" is the value to use without that file
@@ -12,6 +13,29 @@ services:
       - db-data:/var/lib/postgresql/data
       # runs only when the database is empty
       - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # over TCP: the temporary server that runs the migrations listens only on the socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-notes}"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: notes-manager:local
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-notes}:${POSTGRES_PASSWORD:-notes}@db:5432/${POSTGRES_DB:-notes}
+      HTTP_PORT: "8090"
+      # a model that runs on the machine itself, outside this compose
+      LLM_BASE_URL: ${LLM_DOCKER_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # not 8090: that one stays free for the application started from the IDE
+      - "${APP_PORT:-8091}:8090"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:

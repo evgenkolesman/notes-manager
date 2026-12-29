@@ -1,0 +1,50 @@
+### HTTP Client в GoLand: запрос запускается зелёным треугольником слева.
+# 8090: приложение, запущенное из GoLand. Приложение из docker compose слушает 8091.
+@base = http://localhost:8090
+
+### Жив ли сервер
+GET {{base}}/ping
+
+### Все заметки (без текста)
+GET {{base}}/notes
+
+### Одна заметка из тестовых данных
+GET {{base}}/notes/01900000-0000-7000-8000-000000000001
+
+### Создать заметку; её ID запомнится для двух запросов ниже
+POST {{base}}/notes
+Content-Type: application/json
+
+{"title": "список дел", "text": "полить цветы", "format": "text"}
+
+> {% client.global.set("noteId", response.body.id); %}
+
+### Прочитать созданную
+GET {{base}}/notes/{{noteId}}
+
+### Удалить созданную
+DELETE {{base}}/notes/{{noteId}}
+
+### Заметка в формате JSON
+POST {{base}}/notes
+Content-Type: application/json
+
+{"title": "конфиг", "text": "{\"retries\": 3}", "format": "json"}
+
+### Ошибка 400: пустой заголовок
+POST {{base}}/notes
+Content-Type: application/json
+
+{"title": " ", "format": "text"}
+
+### Агент: спросить
+POST {{base}}/agent
+Content-Type: application/json
+
+{"text": "какие у меня заметки?"}
+
+### Агент: поручить
+POST {{base}}/agent
+Content-Type: application/json
+
+{"text": "запиши заметку с заголовком отпуск: купить билеты"}

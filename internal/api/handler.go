@@ -8,12 +8,14 @@ import (
 )
 
 type Handler struct {
-	service *note.Service
+	service   *note.Service
+	assistant Assistant
 }
 
-func NewHandler(service *note.Service) *Handler {
+func NewHandler(service *note.Service, assistant Assistant) *Handler {
 	return &Handler{
-		service: service,
+		service:   service,
+		assistant: assistant,
 	}
 }
 
@@ -25,6 +27,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /notes", h.list)
 	mux.HandleFunc("GET /notes/{id}", h.find)
 	mux.HandleFunc("DELETE /notes/{id}", h.delete)
+	mux.HandleFunc("POST /agent", h.ask)
 	return mux
 }
 

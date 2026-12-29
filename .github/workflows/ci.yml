@@ -32,9 +32,15 @@ jobs:
           curl -sS -f --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/ping
           curl -sS -f -X POST http://localhost:8091/notes -d '{"title":"ci","text":"ok","format":"text"}'
           curl -sS -f http://localhost:8091/notes | grep '"title":"ci"'
+      - name: The same with DynamoDB instead of PostgreSQL
+        run: |
+          STORAGE=dynamodb docker compose up -d app
+          curl -sS -f --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/ping
+          curl -sS -f -X POST http://localhost:8091/notes -d '{"title":"ci-dynamodb","text":"ok","format":"text"}'
+          curl -sS -f http://localhost:8091/notes | grep '"title":"ci-dynamodb"'
       - name: Logs
         if: always()
-        run: docker compose logs --no-color db app
+        run: docker compose logs --no-color db dynamodb app
 
   image:
     needs: [test, compose]

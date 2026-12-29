@@ -21,11 +21,14 @@ var (
 	start = sync.OnceValues(startPostgres)
 )
 
-// Run runs the tests of a package and then removes the database. Call it from TestMain.
+// Run runs the tests of a package and then removes the databases. Call it from TestMain.
 func Run(m *testing.M) int {
 	code := m.Run()
 	if err := testcontainers.TerminateContainer(container); err != nil {
 		log.Println("remove the database:", err)
+	}
+	if err := testcontainers.TerminateContainer(dynamoContainer); err != nil {
+		log.Println("remove DynamoDB:", err)
 	}
 	return code
 }
@@ -51,12 +54,17 @@ func ClosedPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func startPostgres() (string, error) {
-	// Docker is reached over TCP (it runs in WSL), and testcontainers on Windows would then mount the Windows pipe
-	// into its cleanup container. The daemon runs Linux, so its socket is at the usual place.
+// useDockerSocket must run before the first container. Docker is reached over TCP (it runs in WSL), and
+// testcontainers on Windows would then mount the Windows pipe into its cleanup container.
+// The daemon runs Linux, so its socket is at the usual place.
+func useDockerSocket() {
 	if os.Getenv("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE") == "" {
 		os.Setenv("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock")
 	}
+}
+
+func startPostgres() (string, error) {
+	useDockerSocket()
 	ctx := context.Background()
 	var err error
 	container, err = postgres.Run(ctx, "postgres:14.9",

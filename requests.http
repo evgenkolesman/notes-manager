@@ -1,17 +1,17 @@
-### HTTP Client в GoLand: запрос запускается зелёным треугольником слева.
-# 8091: приложение из docker compose. Запущенное из GoLand слушает 8090: тогда поменяй порт здесь.
-@base = http://localhost:8091
+### GoLand HTTP Client: run a request with the green triangle on the left.
+# 8091: the application in docker compose. Started from GoLand it listens on 8090: change the port here then.
+@base = http://172.25.152.242:8091
 
-### Жив ли сервер
+### Is the server alive
 GET {{base}}/ping
 
-### Все заметки (без текста)
+### All notes (without the text)
 GET {{base}}/notes
 
-### Одна заметка из тестовых данных
+### One note of the sample data
 GET {{base}}/notes/01900000-0000-7000-8000-000000000001
 
-### Создать заметку; её ID запомнится для двух запросов ниже
+### Create a note; its ID is remembered for the two requests below
 POST {{base}}/notes
 Content-Type: application/json
 
@@ -19,31 +19,31 @@ Content-Type: application/json
 
 > {% client.global.set("noteId", response.body.id); %}
 
-### Прочитать созданную
+### Read the created note
 GET {{base}}/notes/{{noteId}}
 
-### Удалить созданную
+### Delete the created note
 DELETE {{base}}/notes/{{noteId}}
 
-### Заметка в формате JSON
+### A note in JSON format
 POST {{base}}/notes
 Content-Type: application/json
 
 {"title": "конфиг", "text": "{\"retries\": 3}", "format": "json"}
 
-### Ошибка 400: пустой заголовок
+### Error 400: empty title
 POST {{base}}/notes
 Content-Type: application/json
 
 {"title": " ", "format": "text"}
 
-### Агент: спросить
+### Agent: ask
 POST {{base}}/agent
 Content-Type: application/json
 
 {"text": "какие у меня заметки?"}
 
-### Агент: поручить
+### Agent: give a task
 POST {{base}}/agent
 Content-Type: application/json
 

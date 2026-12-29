@@ -12,7 +12,8 @@ import (
 func emptyProject(t *testing.T) {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	for _, name := range []string{"DATABASE_URL", "HTTP_HOST", "HTTP_PORT", "LLM_BASE_URL", "LLM_MODEL", "POSTGRES_PORT"} {
+	for _, name := range []string{"DATABASE_URL", "HTTP_HOST", "HTTP_PORT", "LLM_BASE_URL", "LLM_MODEL", "POSTGRES_PORT",
+		"STORAGE", "DYNAMODB_ENDPOINT", "DYNAMODB_TABLE"} {
 		t.Setenv(name, "") // remembers the old value and brings it back after the test
 		require.NoError(t, os.Unsetenv(name))
 	}
@@ -66,4 +67,40 @@ func TestDatabaseURLIsRequired(t *testing.T) {
 	_, err := Load()
 
 	assert.ErrorContains(t, err, "DATABASE_URL is not set")
+}
+
+func TestPostgresIsTheDefaultStorage(t *testing.T) {
+	emptyProject(t)
+	t.Setenv("DATABASE_URL", "postgres://from-environment")
+
+	config, err := Load()
+
+	require.NoError(t, err)
+	assert.Equal(t, Postgres, config.Storage)
+	assert.Equal(t, "http://localhost:8010", config.DynamoDBEndpoint)
+	assert.Equal(t, "notes", config.DynamoDBTable)
+}
+
+func TestDynamoDBNeedsNoDatabaseURL(t *testing.T) {
+	emptyProject(t)
+	t.Setenv("STORAGE", "dynamodb")
+	t.Setenv("DYNAMODB_ENDPOINT", "http://elsewhere:8000")
+	t.Setenv("DYNAMODB_TABLE", "other")
+
+	config, err := Load()
+
+	require.NoError(t, err)
+	assert.Equal(t, DynamoDB, config.Storage)
+	assert.Equal(t, "http://elsewhere:8000", config.DynamoDBEndpoint)
+	assert.Equal(t, "other", config.DynamoDBTable)
+}
+
+func TestUnknownStorageIsAnError(t *testing.T) {
+	emptyProject(t)
+	t.Setenv("DATABASE_URL", "postgres://from-environment")
+	t.Setenv("STORAGE", "oracle")
+
+	_, err := Load()
+
+	assert.ErrorContains(t, err, "oracle")
 }

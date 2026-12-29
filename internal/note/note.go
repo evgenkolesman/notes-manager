@@ -6,7 +6,7 @@ import (
 	"uuid"
 )
 
-// Note это одна запись: заголовок и большой текст
+// Note is one record: a title and a large text.
 type Note struct {
 	ID      uuid.UUID `json:"id"`
 	Title   string    `json:"title"`

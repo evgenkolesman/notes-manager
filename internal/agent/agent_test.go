@@ -69,7 +69,7 @@ func createNote(t *testing.T, service *note.Service, title string) *note.Note {
 	return created
 }
 
-// ask runs the agent with a model that calls one tool and then says "готово".
+// ask runs the agent with a model that calls one tool and then answers.
 func ask(t *testing.T, service *note.Service, tool, arguments string) *scriptedModel {
 	t.Helper()
 	model := &scriptedModel{replies: []agent.Message{calls(tool, arguments), says("готово")}}

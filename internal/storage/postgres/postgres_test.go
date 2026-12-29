@@ -1,8 +1,8 @@
-package storage_test
+package postgres_test
 
 import (
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/testdb"
 	"os"
 	"testing"
@@ -24,7 +24,7 @@ func newNote(t *testing.T, title, content string, format note.Format) *note.Note
 	return n
 }
 
-func save(t *testing.T, repository *storage.Postgres, notes ...*note.Note) {
+func save(t *testing.T, repository *postgres.Postgres, notes ...*note.Note) {
 	t.Helper()
 	for _, n := range notes {
 		_, err := repository.Save(t.Context(), n)
@@ -33,7 +33,7 @@ func save(t *testing.T, repository *storage.Postgres, notes ...*note.Note) {
 }
 
 func TestSavedNoteIsReadBackUnchanged(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 	cases := []*note.Note{
 		newNote(t, "список", "молоко\nхлеб 'белый'", note.FormatText),
 		newNote(t, "empty", "", note.FormatText),
@@ -51,7 +51,7 @@ func TestSavedNoteIsReadBackUnchanged(t *testing.T) {
 }
 
 func TestSaveSameNoteTwice(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 	n := newNote(t, "todo", "buy milk", note.FormatText)
 	save(t, repository, n)
 
@@ -61,7 +61,7 @@ func TestSaveSameNoteTwice(t *testing.T) {
 }
 
 func TestFindUnknownNote(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 
 	_, err := repository.Find(t.Context(), uuid.New())
 
@@ -69,7 +69,7 @@ func TestFindUnknownNote(t *testing.T) {
 }
 
 func TestFindAllReturnsNotesInOrderOfCreation(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 	first := newNote(t, "first", "1", note.FormatText)
 	second := newNote(t, "second", "2", note.FormatText)
 	third := newNote(t, "third", "3", note.FormatText)
@@ -82,7 +82,7 @@ func TestFindAllReturnsNotesInOrderOfCreation(t *testing.T) {
 }
 
 func TestFindAllOfEmptyDatabase(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 
 	notes, err := repository.FindAll(t.Context())
 
@@ -92,7 +92,7 @@ func TestFindAllOfEmptyDatabase(t *testing.T) {
 }
 
 func TestDeleteRemovesOnlyThatNote(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 	first := newNote(t, "first", "1", note.FormatText)
 	second := newNote(t, "second", "2", note.FormatText)
 	save(t, repository, first, second)
@@ -105,7 +105,7 @@ func TestDeleteRemovesOnlyThatNote(t *testing.T) {
 }
 
 func TestDeleteUnknownNote(t *testing.T) {
-	repository := storage.NewPostgres(testdb.Pool(t))
+	repository := postgres.NewPostgres(testdb.Pool(t))
 
 	err := repository.Delete(t.Context(), uuid.New())
 
@@ -113,7 +113,7 @@ func TestDeleteUnknownNote(t *testing.T) {
 }
 
 func TestLostDatabaseIsAnError(t *testing.T) {
-	repository := storage.NewPostgres(testdb.ClosedPool(t))
+	repository := postgres.NewPostgres(testdb.ClosedPool(t))
 
 	saved, err := repository.Save(t.Context(), newNote(t, "todo", "", note.FormatText))
 	assert.Error(t, err)

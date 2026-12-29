@@ -1,6 +1,6 @@
 ### HTTP Client в GoLand: запрос запускается зелёным треугольником слева.
-# 8090: приложение, запущенное из GoLand. Приложение из docker compose слушает 8091.
-@base = http://localhost:8090
+# 8091: приложение из docker compose. Запущенное из GoLand слушает 8090: тогда поменяй порт здесь.
+@base = http://localhost:8091
 
 ### Жив ли сервер
 GET {{base}}/ping

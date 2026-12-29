@@ -10,7 +10,7 @@ import (
 	"notes-manager/internal/agent"
 	"notes-manager/internal/api"
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/testdb"
 	"testing"
 
@@ -68,7 +68,7 @@ func TestAgentSavesNoteAskedForInWords(t *testing.T) {
 		replies = replies[1:]
 	}))
 	t.Cleanup(model.Close)
-	service := note.NewService(storage.NewPostgres(testdb.Pool(t)))
+	service := note.NewService(postgres.NewPostgres(testdb.Pool(t)))
 	routes := api.NewHandler(service, agent.New(agent.NewOpenAI(model.URL, "test-model"), service)).Routes()
 
 	response := call(t, routes, http.MethodPost, "/agent", `{"text":"запиши купить хлеб"}`)

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"notes-manager/internal/agent"
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/testdb"
 	"os"
 	"slices"
@@ -59,7 +59,7 @@ func says(text string) agent.Message {
 
 func newService(t *testing.T) *note.Service {
 	t.Helper()
-	return note.NewService(storage.NewPostgres(testdb.Pool(t)))
+	return note.NewService(postgres.NewPostgres(testdb.Pool(t)))
 }
 
 func createNote(t *testing.T, service *note.Service, title string) *note.Note {
@@ -155,7 +155,7 @@ func TestMistakesOfTheModelGoBackToIt(t *testing.T) {
 }
 
 func TestLostDatabaseStopsTheAgent(t *testing.T) {
-	service := note.NewService(storage.NewPostgres(testdb.ClosedPool(t)))
+	service := note.NewService(postgres.NewPostgres(testdb.ClosedPool(t)))
 	model := &scriptedModel{replies: []agent.Message{calls("list_notes", `{}`), says("всё хорошо")}}
 
 	_, err := agent.New(model, service).Run(t.Context(), "что там?")

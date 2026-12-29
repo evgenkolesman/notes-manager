@@ -11,10 +11,8 @@ services:
       - "${POSTGRES_PORT:-5441}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      # runs only when the database is empty
-      - ./migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      # over TCP: the temporary server that runs the migrations listens only on the socket
+      # over TCP: while the database is being created, a temporary server listens only on the socket
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-notes}"]
       interval: 3s
       retries: 20

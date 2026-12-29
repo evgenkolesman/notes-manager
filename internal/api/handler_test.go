@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"notes-manager/internal/api"
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/testdb"
 	"os"
 	"strings"
@@ -25,7 +25,7 @@ func TestMain(m *testing.M) {
 // newAPI returns the whole application over a database without notes.
 func newAPI(t *testing.T) http.Handler {
 	t.Helper()
-	return api.NewHandler(note.NewService(storage.NewPostgres(testdb.Pool(t))), nil).Routes()
+	return api.NewHandler(note.NewService(postgres.NewPostgres(testdb.Pool(t))), nil).Routes()
 }
 
 func call(t *testing.T, routes http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -139,7 +139,7 @@ func TestWrongIDInPath(t *testing.T) {
 }
 
 func TestLostDatabaseGivesNoDetails(t *testing.T) {
-	routes := api.NewHandler(note.NewService(storage.NewPostgres(testdb.ClosedPool(t))), nil).Routes()
+	routes := api.NewHandler(note.NewService(postgres.NewPostgres(testdb.ClosedPool(t))), nil).Routes()
 	path := "/notes/" + uuid.New().String()
 
 	for _, response := range []*httptest.ResponseRecorder{

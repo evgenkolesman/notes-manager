@@ -4,7 +4,7 @@ package note_test
 import (
 	"context"
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/testdb"
 	"os"
 	"testing"
@@ -21,13 +21,13 @@ func TestMain(m *testing.M) {
 // newService returns a service over a real database without notes.
 func newService(t *testing.T) *note.Service {
 	t.Helper()
-	return note.NewService(storage.NewPostgres(testdb.Pool(t)))
+	return note.NewService(postgres.NewPostgres(testdb.Pool(t)))
 }
 
 // newBrokenService returns a service whose database is gone.
 func newBrokenService(t *testing.T) *note.Service {
 	t.Helper()
-	return note.NewService(storage.NewPostgres(testdb.ClosedPool(t)))
+	return note.NewService(postgres.NewPostgres(testdb.ClosedPool(t)))
 }
 
 // createNote saves a note through the service and stops the test if that fails.

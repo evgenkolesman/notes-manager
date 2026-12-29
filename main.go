@@ -9,13 +9,14 @@ import (
 	"notes-manager/internal/api"
 	"notes-manager/internal/config"
 	"notes-manager/internal/note"
-	"notes-manager/internal/storage"
+	"notes-manager/internal/storage/postgres"
 	"notes-manager/internal/utils"
+	"notes-manager/migrations"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// main only puts the parts together: config → pool → storage → service → agent → handler → server.
+// main only puts the parts together: config → pool → migrations → storage → service → agent → handler → server.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -28,8 +29,11 @@ func main() {
 	if err := pool.Ping(ctx); err != nil {
 		log.Fatal("database is not reachable: ", err)
 	}
+	if err := migrations.Up(ctx, pool); err != nil {
+		log.Fatal(err)
+	}
 
-	service := note.NewService(storage.NewPostgres(pool))
+	service := note.NewService(postgres.NewPostgres(pool))
 	assistant := agent.New(agent.NewOpenAI(cfg.LLMBaseURL, cfg.LLMModel), service)
 	handler := api.NewHandler(service, assistant)
 

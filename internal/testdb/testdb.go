@@ -4,9 +4,8 @@ package testdb
 import (
 	"context"
 	"log"
+	"notes-manager/migrations"
 	"os"
-	"path/filepath"
-	"runtime"
 	"sync"
 	"testing"
 
@@ -64,18 +63,20 @@ func startPostgres() (string, error) {
 		postgres.WithDatabase("notes"),
 		postgres.WithUsername("notes"),
 		postgres.WithPassword("notes"),
-		postgres.WithInitScripts(migrations()...),
 		postgres.BasicWaitStrategies(),
 	)
 	if err != nil {
 		return "", err
 	}
-	return container.ConnectionString(ctx, "sslmode=disable")
-}
-
-// migrations are the SQL files of the project, the same ones docker compose runs.
-func migrations() []string {
-	_, file, _, _ := runtime.Caller(0)
-	files, _ := filepath.Glob(filepath.Join(filepath.Dir(file), "..", "..", "migrations", "*.sql"))
-	return files
+	url, err := container.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		return "", err
+	}
+	// the schema is made by the same code as in the application
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return "", err
+	}
+	defer pool.Close()
+	return url, migrations.Up(ctx, pool)
 }

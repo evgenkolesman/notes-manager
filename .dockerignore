@@ -4,5 +4,4 @@
 .git
 .github
 .idea
-migrations
 docker-compose.yaml

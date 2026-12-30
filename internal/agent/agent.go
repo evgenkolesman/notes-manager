@@ -7,6 +7,7 @@ package agent
 import (
 	"context"
 	"log"
+	"strings"
 )
 
 const system = "You are a notes assistant. Reply briefly, in the user's language, using only tool results. " +
@@ -26,6 +27,12 @@ func New(model Model, notes Notes) *Agent {
 	return &Agent{model: model, notes: notes}
 }
 
+// writtenCall reports a tool call that came as plain text: the server now and then fails to read one
+// (seen with qwen on llama.cpp). It is not an answer for the user.
+func writtenCall(content string) bool {
+	return strings.HasSuffix(strings.TrimSpace(content), "</tool_call>")
+}
+
 // Run answers one question, letting the model use the tools within maxSteps.
 func (a *Agent) Run(ctx context.Context, question string) (string, error) {
 	tag := boundary()
@@ -39,6 +46,10 @@ func (a *Agent) Run(ctx context.Context, question string) (string, error) {
 			return "", err
 		}
 		if len(reply.ToolCalls) == 0 {
+			if writtenCall(reply.Content) { // costs a step, so it cannot go on forever
+				log.Println("the model wrote a tool call as text, asking again")
+				continue
+			}
 			return reply.Content, nil
 		}
 		messages = append(messages, reply)

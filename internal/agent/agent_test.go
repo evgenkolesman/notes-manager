@@ -173,3 +173,27 @@ func TestGivesUpAfterFiveSteps(t *testing.T) {
 	assert.Equal(t, "не получилось за отведённые шаги", answer)
 	assert.Len(t, model.asked, 5)
 }
+
+// what the local model really sends now and then instead of a structured call
+const writtenCall = "<tool_call>\n<function=list_notes>\n</function>\n</tool_call>"
+
+func TestToolCallWrittenAsTextIsAskedAgain(t *testing.T) {
+	model := &scriptedModel{replies: []agent.Message{says(writtenCall), says("готово")}}
+
+	answer, err := agent.New(model, newService(t)).Run(t.Context(), "что там?")
+
+	require.NoError(t, err)
+	assert.Equal(t, "готово", answer)
+	require.Len(t, model.asked, 2)
+	assert.Equal(t, model.asked[0], model.asked[1], "the same question again")
+}
+
+func TestModelThatKeepsWritingCallsGivesNoSuchAnswer(t *testing.T) {
+	model := &scriptedModel{replies: slices.Repeat([]agent.Message{says(writtenCall)}, 10)}
+
+	answer, err := agent.New(model, newService(t)).Run(t.Context(), "что там?")
+
+	require.NoError(t, err)
+	assert.Equal(t, "не получилось за отведённые шаги", answer)
+	assert.Len(t, model.asked, 5)
+}
